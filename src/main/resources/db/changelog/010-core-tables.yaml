@@ -1,0 +1,87 @@
+databaseChangeLog:
+  - changeSet:
+      id: 010-1
+      author: you
+      changes:
+        - createTable:
+            tableName: task
+            columns:
+              - column: { name: id, type: UUID, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: task_type, type: VARCHAR(200), constraints: { nullable: false } }
+              - column: { name: priority, type: INT, defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: status, type: VARCHAR(16), constraints: { nullable: false } }
+              - column: { name: attempts, type: INT, defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: max_attempts, type: INT, defaultValueNumeric: 5, constraints: { nullable: false } }
+              - column: { name: visible_after_ts, type: TIMESTAMPTZ, defaultValueComputed: now(), constraints: { nullable: false } }
+              - column: { name: created_ts, type: TIMESTAMPTZ, defaultValueComputed: now(), constraints: { nullable: false } }
+              - column: { name: updated_ts, type: TIMESTAMPTZ, defaultValueComputed: now(), constraints: { nullable: false } }
+              - column: { name: payload_json, type: JSONB, constraints: { nullable: false } }
+              - column: { name: version, type: BIGINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+        - createIndex:
+            tableName: task
+            indexName: idx_task_sched
+            columns:
+              - column: { name: status }
+              - column: { name: priority }
+              - column: { name: visible_after_ts }
+              - column: { name: created_ts }
+
+  - changeSet:
+      id: 010-2
+      author: you
+      changes:
+        - createTable:
+            tableName: task_lease
+            columns:
+              - column: { name: lease_id, type: UUID, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: task_id, type: UUID, constraints: { nullable: false } }
+              - column: { name: worker_id, type: VARCHAR(128), constraints: { nullable: false } }
+              - column: { name: leased_ts, type: TIMESTAMPTZ, defaultValueComputed: now(), constraints: { nullable: false } }
+              - column: { name: lease_ttl_sec, type: INT, constraints: { nullable: false } }
+              - column: { name: version, type: BIGINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+        - createIndex:
+            tableName: task_lease
+            indexName: idx_task_lease_task_id
+            columns:
+              - column: { name: task_id }
+        - createIndex:
+            tableName: task_lease
+            indexName: idx_task_lease_worker_id
+            columns:
+              - column: { name: worker_id }
+        - addForeignKeyConstraint:
+            baseTableName: task_lease
+            baseColumnNames: task_id
+            referencedTableName: task
+            referencedColumnNames: id
+            onDelete: CASCADE
+            constraintName: fk_task_lease_task
+
+  - changeSet:
+      id: 010-3
+      author: you
+      changes:
+        - createTable:
+            tableName: task_attempt
+            columns:
+              - column: { name: id, type: BIGSERIAL, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: task_id, type: UUID, constraints: { nullable: false } }
+              - column: { name: started_ts, type: TIMESTAMPTZ, defaultValueComputed: now(), constraints: { nullable: false } }
+              - column: { name: finished_ts, type: TIMESTAMPTZ }
+              - column: { name: worker_id, type: VARCHAR(128), constraints: { nullable: false } }
+              - column: { name: status, type: VARCHAR(16), constraints: { nullable: false } }
+              - column: { name: error_code, type: VARCHAR(64) }
+              - column: { name: error_message, type: TEXT }
+              - column: { name: version, type: BIGINT, defaultValueNumeric: 0, constraints: { nullable: false } }
+        - createIndex:
+            tableName: task_attempt
+            indexName: idx_task_attempt_task_id
+            columns:
+              - column: { name: task_id }
+        - addForeignKeyConstraint:
+            baseTableName: task_attempt
+            baseColumnNames: task_id
+            referencedTableName: task
+            referencedColumnNames: id
+            onDelete: CASCADE
+            constraintName: fk_task_attempt_task

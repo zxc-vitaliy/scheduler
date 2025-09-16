@@ -1,0 +1,37 @@
+server:
+  port: 8080
+
+scheduler:
+  sweeper:
+    lease-gc-interval-sec: 10        # как часто подбирать протухшие лизы
+    enable-retry-activator: false    # true — если держишь ретраи в статусе FAILED до срока
+    retry-interval-sec: 15
+    enable-dead-archiver: false      # true — если хочешь перенос DEAD в архив
+    dead-archiver-cron: "0 */10 * * * ?"   # каждые 10 минут
+    dead-retention-days: 7           # старше — переносить в архив
+
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/postgres
+    username: postgres
+    password: postgres
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+
+  quartz:
+    job-store-type: jdbc        # ← Boot подложит LocalDataSourceJobStore с ЭТИМ DataSource
+    jdbc.initialize-schema: never
+    properties:
+      org.quartz.scheduler.instanceName: dttk-core-scheduler
+      org.quartz.scheduler.instanceId: AUTO
+      org.quartz.jobStore.isClustered: true
+      org.quartz.jobStore.tablePrefix: QRTZ_
+      org.quartz.jobStore.driverDelegateClass: org.quartz.impl.jdbcjobstore.PostgreSQLDelegate
+      org.quartz.threadPool.threadCount: 8
+
+management:
+  endpoints.web.exposure.include: health,info,prometheus

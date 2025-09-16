@@ -1,0 +1,19 @@
+# db/changelog/012-dead-archive.yaml
+databaseChangeLog:
+  - changeSet:
+      id: 012-1
+      author: you
+      changes:
+        - createTable:
+            tableName: task_dead_archive
+            columns:
+              - column: { name: id, type: UUID, constraints: { primaryKey: true } }
+              - column: { name: task_type, type: VARCHAR(16), constraints: { nullable: false } }
+              - column: { name: priority, type: INT }
+              - column: { name: attempts, type: INT }
+              - column: { name: max_attempts, type: INT }
+              - column: { name: visible_after_ts, type: TIMESTAMPTZ }
+              - column: { name: created_ts, type: TIMESTAMPTZ }
+              - column: { name: updated_ts, type: TIMESTAMPTZ }
+              - column: { name: payload_json, type: JSONB }
+              - column: { name: archived_ts, type: TIMESTAMPTZ, defaultValueComputed: now() }
